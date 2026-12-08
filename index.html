@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2714%27 fill=%27%237c8cff%27/%3E%3Cpath d=%27M7 16c3-6 6-6 9 0s6 6 9 0%27 stroke=%27white%27 stroke-width=%273%27 fill=%27none%27/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0d1020">
+<title>AmbiLoop – seamless ambience loop videos, in your browser</title>
+<meta name="description" content="Drop in a short sound, get a seamless 10 min / 1 hour / 3 hour loop video for YouTube. Runs fully in your browser.">
+<style>
+:root{--bg:#0d1020;--card:#161a30;--card2:#1d2240;--line:#2a3058;--txt:#e8ebff;--mute:#9aa1cc;--acc:#7c8cff;--acc2:#a78bfa;--ok:#5fe3a1;--warn:#ffcf6b;--bad:#ff7b8a}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#1d2250 0,transparent 60%),var(--bg);color:var(--txt);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+.wrap{max-width:1100px;margin:0 auto;padding:16px 14px 60px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 14px}
+.logo{font-weight:800;font-size:26px;letter-spacing:-.5px}
+.logo span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{color:var(--mute);font-size:14px;flex:1;min-width:220px}
+.pill{font-size:12px;padding:3px 9px;border-radius:99px;background:#232a55;color:#c9d0ff;border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
+@media(min-width:900px){.grid{grid-template-columns:1fr 1fr}.full{grid-column:1/-1}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:8px}
+.card h2 i{font-style:normal;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-size:13px}
+.sub{color:var(--mute);font-size:13.5px;margin:0 0 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,.btn,select,input[type=number]{font:inherit;color:var(--txt)}
+button,.btn{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 14px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;touch-action:manipulation}
+button:hover,.btn:hover{border-color:var(--acc)}
+button.primary,.btn.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));border:0;color:#fff;font-weight:700}
+button.on,.chip.on{border-color:var(--acc);background:#2a3170}
+button:disabled{opacity:.45;cursor:not-allowed}
+.chip{padding:9px 14px;min-height:42px}
+.chip small{font-size:10px;background:#3a2f6e;color:#d9ccff;padding:1px 6px;border-radius:99px}
+select,input[type=number]{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:42px}
+input[type=number]{width:96px}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+label{font-size:13.5px;color:var(--mute);display:block;margin:10px 0 4px}
+canvas{display:block;width:100%;border-radius:12px;background:#0a0c1a}
+#wave{height:110px}
+#pv{aspect-ratio:16/9;height:auto}
+.stat{font-size:13px;color:var(--mute);margin-top:6px}
+.stat b{color:var(--txt)}
+.meter{height:6px;background:#0a0c1a;border-radius:6px;overflow:hidden;margin-top:8px}
+.meter div{height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--warn),var(--bad))}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:14px;text-align:center;color:var(--mute);font-size:14px;transition:.15s}
+.drop.over{border-color:var(--acc);background:#1d2250}
+.note{font-size:13px;color:var(--mute);background:#12162b;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
+.note.warn{border-color:#6b5420;color:#ffe3a0;background:#221b0c}
+.note.bad{border-color:#6b2030;color:#ffb3be;background:#25101a}
+.note.ok{border-color:#1f5a40;color:#b5f5d6;background:#0d2219}
+.bar{height:12px;border-radius:8px;background:#0a0c1a;overflow:hidden;margin:10px 0 4px}
+.bar div{height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .2s}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:480px){.two{grid-template-columns:1fr}}
+.price{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.price div{background:#12162b;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--mute)}
+.price b{color:var(--txt);display:block;font-size:14px;margin-bottom:2px}
+video,audio{width:100%;border-radius:12px;margin-top:10px;background:#000}
+a.dl{text-decoration:none}
+.hidden{display:none!important}
+footer.f{color:var(--mute);font-size:12.5px;margin-top:20px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="logo">Ambi<span>Loop</span></div>
+    <div class="tag">Turn a short sound into a seamless hours-long loop video. Everything runs on your device – nothing is uploaded.</div>
+    <span class="pill" id="capPill">checking…</span>
+  </div>
+
+  <div class="grid">
+    <!-- 1 SOUND -->
+    <section class="card">
+      <h2><i>1</i> Pick a sound</h2>
+      <p class="sub">Try a built-in demo (generated in your browser, no copyright) or drop in your own clip.</p>
+      <div class="row" id="demos">
+        <button data-demo="rain">🌧 Rain</button>
+        <button data-demo="wind">🌬 Wind</button>
+        <button data-demo="waves">🌊 Waves</button>
+      </div>
+      <div class="drop" id="drop" style="margin-top:10px">
+        <label class="btn" for="audioFile" style="margin:0">📂 Choose audio file</label>
+        <input id="audioFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac,.webm" class="hidden">
+        <div style="margin-top:6px">or drop it here · MP3, WAV, M4A, OGG, FLAC</div>
+      </div>
+      <div class="stat" id="clipInfo">Loading demo…</div>
+    </section>
+
+    <!-- 2 LOOP -->
+    <section class="card">
+      <h2><i>2</i> Make it seamless</h2>
+      <p class="sub">The end of the clip is blended into the start, so when it repeats you can't hear the join.</p>
+      <canvas id="wave" width="900" height="220"></canvas>
+      <label>Crossfade length: <b id="xfLabel">4.0 s</b></label>
+      <input type="range" id="xf" min="0" max="10" step="0.1" value="4">
+      <div class="two">
+        <div>
+          <label>Fade curve</label>
+          <select id="curve">
+            <option value="eq">Equal power (rain, wind, noise)</option>
+            <option value="lin">Linear (tones, music, drones)</option>
+          </select>
+        </div>
+        <div>
+          <label>Preview volume</label>
+          <input type="range" id="vol" min="0" max="1" step="0.01" value="0.7">
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" id="play">▶ Play loop</button>
+        <button id="join" title="Jumps to 2.5 s before the loop point so you can hear the join">🔁 Hear the join</button>
+        <button id="ab" title="Compare with a plain cut loop (no crossfade)">A/B: crossfade ON</button>
+      </div>
+      <div class="meter"><div id="lvl"></div></div>
+      <div class="stat" id="loopInfo"></div>
+    </section>
+
+    <!-- 3 PICTURE -->
+    <section class="card">
+      <h2><i>3</i> Pick a picture</h2>
+      <p class="sub">Use the calm built-in night scene or your own background image.</p>
+      <canvas id="pv" width="640" height="360"></canvas>
+      <div class="row" style="margin-top:10px">
+        <label class="btn" for="imgFile" style="margin:0">🖼 Upload image</label>
+        <input id="imgFile" type="file" accept="image/*" class="hidden">
+        <button id="imgReset">Use default scene</button>
+      </div>
+      <div class="two">
+        <div>
+          <label>Subtle animation</label>
+          <select id="anim">
+            <option value="none">Off – fastest, smallest file</option>
+            <option value="dust">Floating dust</option>
+            <option value="rain">Falling rain</option>
+            <option value="zoom">Slow zoom</option>
+          </select>
+        </div>
+        <div>
+          <label>Dim the picture: <b id="dimLabel">0%</b></label>
+          <input type="range" id="dim" min="0" max="70" step="5" value="0">
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 EXPORT -->
+    <section class="card">
+      <h2><i>4</i> Export</h2>
+      <p class="sub">Pick how long the video should be.</p>
+      <div class="row" id="lens">
+        <button class="chip" data-min="10">10 min</button>
+        <button class="chip" data-min="60">1 hour <small>PRO</small></button>
+        <button class="chip" data-min="180">3 hours <small>PRO</small></button>
+        <button class="chip" data-min="0.5">30 sec test</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <span style="color:var(--mute);font-size:13.5px">Custom:</span>
+        <input type="number" id="customVal" min="1" step="any" value="30" inputmode="decimal">
+        <select id="customUnit"><option value="1">seconds</option><option value="60">minutes</option><option value="3600">hours</option></select>
+        <button id="customGo">Set</button>
+      </div>
+      <div class="two">
+        <div>
+          <label>Output</label>
+          <select id="fmt">
+            <option value="video">Video · WebM (VP9 + Opus) – for YouTube</option>
+            <option value="audio">Audio only · WebM (Opus)</option>
+            <option value="wav">Audio only · WAV (lossless, ≤ 30 min)</option>
+          </select>
+        </div>
+        <div>
+          <label>Video size</label>
+          <select id="res">
+            <option value="1280x720">720p (recommended)</option>
+            <option value="1920x1080">1080p (slower)</option>
+            <option value="854x480">480p (smallest)</option>
+          </select>
+        </div>
+      </div>
+      <div class="two">
+        <div>
+          <label>Audio quality</label>
+          <select id="abr"><option value="64000">64 kbps</option><option value="96000" selected>96 kbps</option><option value="128000">128 kbps</option><option value="192000">192 kbps</option></select>
+        </div>
+        <div>
+          <label>Fade in / out at the ends</label>
+          <select id="fade"><option value="0">None</option><option value="2" selected>2 seconds</option><option value="5">5 seconds</option></select>
+        </div>
+      </div>
+      <div class="note" id="estimate"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" id="export">⬇ Create loop file</button>
+        <button id="cancel" class="hidden">Cancel</button>
+        <button id="loopWav">Download one seamless loop (WAV)</button>
+      </div>
+      <div class="bar hidden" id="barWrap"><div id="bar"></div></div>
+      <div class="stat" id="progress"></div>
+      <div id="result"></div>
+      <div class="price">
+        <div><b>Free</b>Exports up to 10 minutes.</div>
+        <div><b>Pro – $8/mo or $29 lifetime</b>1 h &amp; 3 h exports, batch exports.</div>
+      </div>
+      <div class="note">Preview build: everything is unlocked while you try it – no payments are set up yet.</div>
+    </section>
+  </div>
+  <footer class="f">AmbiLoop · runs 100% in your browser · Keep this tab open and visible while exporting.</footer>
+</div>
+
+<script>
+"use strict";
+/* =========================================================================
+   AmbiLoop – seamless loop maker. No dependencies, no server.
+   ========================================================================= */
+const SR = 48000;                       // everything runs at 48 kHz (Opus' native rate)
+const $ = id => document.getElementById(id);
+const fmtTime = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
+  return h ? `${h}h ${String(m).padStart(2,'0')}m` : m ? `${m}m ${String(x).padStart(2,'0')}s` : `${x}s`; };
+const fmtDur = s => s >= 3600 ? (+(s/3600).toFixed(2))+' h' : s >= 60 ? (+(s/60).toFixed(1))+' min' : (+s.toFixed(1))+' s';
+const fmtMB = b => b > 1e9 ? (b/1e9).toFixed(2)+' GB' : (b/1e6).toFixed(b>1e8?0:1)+' MB';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- seeded random so demo sounds are the same every time ---------- */
+function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ---------- built-in demo sounds (procedurally generated) ---------- */
+const DEMO_SECONDS = 20;
+function genDemo(kind){
+  const N = DEMO_SECONDS * SR, ch = [new Float32Array(N), new Float32Array(N)];
+  const R = rng(kind === 'rain' ? 11 : kind === 'wind' ? 22 : 33);
+  for (let c = 0; c < 2; c++){
+    const o = ch[c];
+    if (kind === 'rain'){
+      // pink-ish noise, high-passed -> steady "shhh" of rain, plus individual drops
+      let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0, hp=0, lp=0;
+      for (let i=0;i<N;i++){
+        const w = R()*2-1;
+        b0=.99886*b0+w*.0555179; b1=.99332*b1+w*.0750759; b2=.969*b2+w*.153852; b3=.8665*b3+w*.3104856; b4=.55*b4+w*.5329522; b5=-.7616*b5-w*.016898;
+        const p = (b0+b1+b2+b3+b4+b5+b6+w*.5362)*.11; b6 = w*.115926;
+        hp += (p-hp)*.012; lp += ((p-hp)-lp)*.55;
+        const slow = 1 + .12*Math.sin(i/SR*.7 + c) + .08*Math.sin(i/SR*1.9 + 2*c);
+        o[i] = lp*slow*1.7;
+      }
+      const drops = Math.floor(DEMO_SECONDS*170);
+      for (let d=0; d<drops; d++){
+        const start = Math.floor(R()*N), f = 1800 + R()*5200, dec = 90 + R()*260, amp = (.04 + R()*R()*.22), len = Math.min(1400, N-start);
+        for (let k=0;k<len;k++){ const t=k/SR; o[start+k] += amp*Math.sin(2*Math.PI*f*t*(1+30*t))*Math.exp(-t*dec); }
+      }
+    } else if (kind === 'wind'){
+      // resonant band-pass noise with a slowly wandering centre frequency
+      let low=0, band=0;
+      const ph1 = R()*6.28, ph2 = R()*6.28;
+      for (let i=0;i<N;i++){
+        const t=i/SR, w=R()*2-1;
+        const fc = 260 + 170*Math.sin(t*.45+ph1) + 90*Math.sin(t*1.13+ph2);
+        const f = 2*Math.sin(Math.PI*fc/SR), q = .18;
+        low += f*band; const high = w - low - q*band; band += f*high;
+        const amp = .65 + .35*Math.sin(t*.31+ph2*1.7)*Math.sin(t*.77+ph1);
+        o[i] = band*amp*.55;
+      }
+    } else { // waves
+      let l1=0,l2=0,hp=0; const per = 9.3 + c*.4;
+      for (let i=0;i<N;i++){
+        const t=i/SR, w=R()*2-1;
+        const sw = Math.pow(.5+.5*Math.sin(2*Math.PI*t/per - 1.2 + c*.3), 2.2);
+        const cut = .02 + .10*sw;
+        l1 += (w-l1)*cut; l2 += (l1-l2)*cut;
+        hp += (w-hp)*.25;                       // hp = smoothed, w-hp = hiss
+        o[i] = l2*(.9+4.2*sw) + (w-hp)*.10*Math.pow(sw,3);
+      }
+    }
+  }
+  // normalise to -3 dBFS peak, soft-limited
+  let pk = 0; for (const o of ch) for (let i=0;i<N;i++) if (Math.abs(o[i])>pk) pk=Math.abs(o[i]);
+  const g = .7/pk; for (const o of ch) for (let i=0;i<N;i++) o[i] *= g;
+  return { ch, sr: SR, name: {rain:'Demo rain',wind:'Demo wind',waves:'Demo waves'}[kind] };
+}
+
+/* ---------- the core: build one seamless loop unit ---------------------
+   clip has N samples. We overlap the last X samples with the first X samples.
+   unit[i] (i < X)  =  clip[N-X+i]*out(i) + clip[i]*in(i)
+   unit[i] (i >= X) =  clip[i]
+   unit length L = N - X.  unit[L-1] = clip[N-X-1] is directly followed (when repeating)
+   by unit[0] = clip[N-X] – which is the *natural* next sample of the clip. So the join
+   is continuous, and the fade region itself blends smoothly back into clip[X..].        */
+function buildUnit(clip, xSec, curve){
+  const N = clip.ch[0].length;
+  let X = Math.round(xSec * SR);
+  X = Math.max(0, Math.min(X, Math.floor(N/2) - 1));
+  const L = N - X, out = [];
+  for (const src of clip.ch){
+    const u = new Float32Array(L);
+    if (X === 0){ u.set(src); }
+    else {
+      for (let i=0;i<X;i++){
+        const t = (i+.5)/X;
+        let a, b;
+        if (curve === 'lin'){ a = 1-t; b = t; } else { a = Math.cos(t*Math.PI/2); b = Math.sin(t*Math.PI/2); }
+        u[i] = src[N-X+i]*a + src[i]*b;
+      }
+      u.set(src.subarray(X, L), X);
+    }
+    out.push(u);
+  }
+  if (out.length === 1) out.push(out[0]);        // mono -> stereo
+  return { ch: out, L, X, sr: SR };
+}
+
+/* ---------- decode an uploaded file to 48 kHz float PCM ---------- */
+async function decodeFile(file){
+  const buf = await file.arrayBuffer();
+  const ctx = new OfflineAudioContext(2, SR, SR);       // decodeAudioData resamples to the context rate
+  const ab = await ctx.decodeAudioData(buf);
+  const chs = []; for (let c=0;c<Math.min(2,ab.numberOfChannels);c++) chs.push(new Float32Array(ab.getChannelData(c)));
+  if (chs.length === 1) chs.push(chs[0]);
+  return { ch: chs, sr: ab.sampleRate, name: file.name };
+}
+function trimSilenceEdges(clip){ // gentle: only trims digital silence at the very ends
+  const a = clip.ch[0], b = clip.ch[1]; let s = 0, e = a.length;
+  const th = 1e-4;
+  while (s < e && Math.abs(a[s]) < th && Math.abs(b[s]) < th) s++;
+  while (e > s && Math.abs(a[e-1]) < th && Math.abs(b[e-1]) < th) e--;
+  if (s === 0 && e === a.length) return clip;
+  return { ...clip, ch: [a.slice(s,e), b.slice(s,e)] };
+}
+
+/* =========================== App state =========================== */
+const S = { clip:null, unit:null, xf:4, curve:'eq', abNaive:false, lenSec:600, img:null, anim:'none', dim:0,
+            ctx:null, src:null, gain:null, an:null, t0:0, off:0, playing:false, exporting:false, cancel:false, exportUrl:null };
+
+/* =========================== Audio preview =========================== */
+function ensureCtx(){
+  if (!S.ctx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    S.ctx = new AC({ sampleRate: SR });
+    S.gain = S.ctx.createGain(); S.gain.gain.value = +$('vol').value;
+    S.an = S.ctx.createAnalyser(); S.an.fftSize = 1024;
+    S.gain.connect(S.an); S.an.connect(S.ctx.destination);
+  }
+  if (S.ctx.state === 'suspended') S.ctx.resume();
+  return S.ctx;
+}
+function previewBuffer(){
+  const ctx = ensureCtx();
+  const u = S.abNaive ? { ch: S.clip.ch.length===1?[S.clip.ch[0],S.clip.ch[0]]:S.clip.ch, L: S.clip.ch[0].length } : S.unit;
+  const b = ctx.createBuffer(2, u.L, SR);
+  b.copyToChannel(u.ch[0], 0); b.copyToChannel(u.ch[1], 1);
+  return b;
+}
+function stopSrc(){ if (S.src){ try{ S.src.onended=null; S.src.stop(); }catch(e){} S.src.disconnect(); S.src=null; } }
+function startPlay(offsetSec){
+  if (!S.unit) return;
+  stopSrc();
+  const ctx = ensureCtx(), buf = previewBuffer();
+  const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(S.gain);
+  S.off = Math.max(0, Math.min(offsetSec||0, buf.duration-.01)); S.t0 = ctx.currentTime;
+  s.start(0, S.off); S.src = s; S.playing = true; $('play').textContent = '⏸ Pause';
+}
+function stopPlay(){ stopSrc(); S.playing = false; $('play').textContent = '▶ Play loop'; $('lvl').style.width = '0'; }
+function playPos(){ if (!S.playing||!S.src) return 0; const d = S.src.buffer.duration; return (S.off + (S.ctx.currentTime - S.t0)) % d; }
+function restartIfPlaying(){ if (S.playing){ const p = playPos(); startPlay(Math.min(p, S.unit.L/SR-.5)); } }
+
+/* =========================== Waveform view =========================== */
+function drawWave(){
+  const c = $('wave'), g = c.getContext('2d'), W = c.width, H = c.height;
+  g.clearRect(0,0,W,H); g.fillStyle = '#0a0c1a'; g.fillRect(0,0,W,H);
+  if (!S.unit) return;
+  const u = S.unit, L = u.L;
+  // crossfade zone (beginning of the unit)
+  const zx = L ? u.X / L * W : 0;
+  if (u.X > 0){ const gr = g.createLinearGradient(0,0,zx,0); gr.addColorStop(0,'rgba(124,140,255,.35)'); gr.addColorStop(1,'rgba(124,140,255,.08)'); g.fillStyle = gr; g.fillRect(0,0,zx,H); }
+  g.fillStyle = '#7c8cff';
+  for (let x=0;x<W;x++){
+    const a = Math.floor(x/W*L), b = Math.max(a+1, Math.floor((x+1)/W*L));
+    let mx = 0; const step = Math.max(1, Math.floor((b-a)/40));
+    for (let i=a;i<b;i+=step){ const v = Math.abs(u.ch[0][i]); if (v>mx) mx=v; }
+    const h = Math.max(1, mx*H*.46);
+    g.fillRect(x, H/2-h, 1, h*2);
+  }
+  g.fillStyle = 'rgba(232,235,255,.85)'; g.font = '22px system-ui'; 
+  if (u.X > 0){ g.fillText('crossfade ' + (u.X/SR).toFixed(1) + 's', 8, 26); }
+  g.fillStyle = 'rgba(255,207,107,.9)'; g.fillRect(W-3,0,3,H); g.fillRect(0,0,3,H);   // loop point
+  if (S.playing){ const x = playPos()*SR/L*W; g.fillStyle = '#fff'; g.fillRect(x-1,0,2,H); }
+}
+
+/* =========================== Scene (picture + animation) =========================== */
+class Scene {
+  constructor(w,h){ this.w=w; this.h=h; this.cache=null; this.key=''; this.parts=null; }
+  setSize(w,h){ if (w!==this.w||h!==this.h){ this.w=w; this.h=h; this.cache=null; } }
+  base(){
+    const key = [this.w,this.h,S.img?S.img.__id:'default',S.dim].join('|');
+    if (this.cache && this.key===key) return this.cache;
+    const c = document.createElement('canvas'); c.width=this.w; c.height=this.h; const g = c.getContext('2d');
+    if (S.img) drawCover(g, S.img, this.w, this.h); else drawDefault(g, this.w, this.h);
+    if (S.dim>0){ g.fillStyle = `rgba(0,0,0,${S.dim/100})`; g.fillRect(0,0,this.w,this.h); }
+    this.cache = c; this.key = key;
+    const R = rng(7); this.parts = Array.from({length:70}, () => ({x:R(),y:R(),s:.4+R()*1.6,v:.01+R()*.03,ph:R()*6.28,tw:.15+R()*.4}));
+    this.rain = Array.from({length:55}, () => ({x:R(),y:R(),l:.03+R()*.05,v:.6+R()*.5,a:.10+R()*.16}));
+    return c;
+  }
+  render(g, t, anim){
+    const W=this.w,H=this.h, base=this.base();
+    if (anim==='zoom'){
+      const z = 1 + .045*(.5-.5*Math.cos(2*Math.PI*t/90)), dx = Math.sin(2*Math.PI*t/140)*W*.008;
+      g.fillStyle='#000'; g.fillRect(0,0,W,H);
+      g.drawImage(base, (W-W*z)/2+dx, (H-H*z)/2, W*z, H*z);
+    } else g.drawImage(base,0,0);
+    if (anim==='dust'){
+      for (const p of this.parts){
+        const x = ((p.x + p.v*t*.35) % 1)*W, y = (((p.y - p.v*t*.5) % 1)+1)%1*H + Math.sin(t*p.tw+p.ph)*H*.01;
+        const a = (.25+.35*Math.sin(t*p.tw*2+p.ph)**2);
+        g.fillStyle = `rgba(255,244,214,${a})`; g.beginPath(); g.arc(x,y,p.s*W/1280*1.6,0,6.283); g.fill();
+      }
+    } else if (anim==='rain'){
+      g.lineWidth = Math.max(1, W/1280*1.4);
+      for (const r of this.rain){
+        const x = ((r.x + .08*r.v*t*.5)%1)*W, y = ((r.y + r.v*t*.9)%1.1-.05)*H, l = r.l*H;
+        g.strokeStyle = `rgba(200,215,255,${r.a})`; g.beginPath(); g.moveTo(x,y); g.lineTo(x-l*.18,y-l); g.stroke();
+      }
+    }
+  }
+}
+function drawCover(g, img, W, H){
+  const iw = img.naturalWidth||img.width, ih = img.naturalHeight||img.height, s = Math.max(W/iw, H/ih);
+  g.fillStyle='#000'; g.fillRect(0,0,W,H);
+  g.imageSmoothingQuality='high'; g.drawImage(img, (W-iw*s)/2, (H-ih*s)/2, iw*s, ih*s);
+}
+function drawDefault(g, W, H){
+  const R = rng(5);
+  let gr = g.createLinearGradient(0,0,0,H);
+  gr.addColorStop(0,'#070a1d'); gr.addColorStop(.45,'#1b2152'); gr.addColorStop(.75,'#4a3a7c'); gr.addColorStop(1,'#a0689a');
+  g.fillStyle = gr; g.fillRect(0,0,W,H);
+  for (let i=0;i<190;i++){ const y = R()*H*.62, a = (.25+.75*R())*(1-y/(H*.7)); g.fillStyle = `rgba(255,255,255,${Math.max(.05,a)})`; const s = (R()<.07?2.2:1.1)*W/1280; g.fillRect(R()*W,y,s,s); }
+  // moon + glow
+  const mx = W*.72, my = H*.27, mr = H*.085;
+  gr = g.createRadialGradient(mx,my,mr*.8,mx,my,mr*5); gr.addColorStop(0,'rgba(255,240,210,.35)'); gr.addColorStop(1,'rgba(255,240,210,0)');
+  g.fillStyle = gr; g.fillRect(0,0,W,H);
+  gr = g.createRadialGradient(mx-mr*.3,my-mr*.3,mr*.1,mx,my,mr); gr.addColorStop(0,'#fffaf0'); gr.addColorStop(1,'#f1dfb5');
+  g.fillStyle = gr; g.beginPath(); g.arc(mx,my,mr,0,6.283); g.fill();
+  g.fillStyle='rgba(190,165,120,.35)'; for (const [dx,dy,r] of [[-.3,-.1,.17],[.25,.2,.22],[.1,-.35,.12],[-.2,.35,.1]]){ g.beginPath(); g.arc(mx+dx*mr,my+dy*mr,r*mr,0,6.283); g.fill(); }
+  // lake reflection
+  const horizon = H*.72;
+  gr = g.createLinearGradient(0,horizon,0,H); gr.addColorStop(0,'#2a2759'); gr.addColorStop(1,'#0a0c1f'); g.fillStyle=gr; g.fillRect(0,horizon,W,H-horizon);
+  for (let i=0;i<26;i++){ const y = horizon + (i+1)/26*(H-horizon), w2 = mr*(1.6-i/40)*(1+R()*.6); g.fillStyle=`rgba(255,235,200,${.22*(1-i/26)})`; g.fillRect(mx - w2/2 + Math.sin(i)*mr*.12, y, w2, Math.max(1,H*.004)); }
+  // hills
+  const layers = [['#2b2559',.62,.10,1.3],['#1a1844',.67,.09,2.1],['#0d0f2b',.72,.08,3.3]];
+  for (const [col,base,amp,fr] of layers){
+    g.fillStyle = col; g.beginPath(); g.moveTo(0,H*.78);
+    for (let x=0;x<=W;x+=4){ const t = x/W; g.lineTo(x, H*base + H*amp*(Math.sin(t*fr*6+fr)*.5+Math.sin(t*fr*13+2*fr)*.25+Math.sin(t*fr*3+1)*.4)*.55 ); }
+    g.lineTo(W,H*.78); g.closePath(); g.fill();
+  }
+  // tiny pine silhouettes
+  g.fillStyle = '#080a1f';
+  for (let i=0;i<34;i++){ const x = R()*W, hh = H*(.05+R()*.07), base = H*.75+R()*H*.02, w2 = hh*.34; g.beginPath(); g.moveTo(x,base-hh); g.lineTo(x-w2,base); g.lineTo(x+w2,base); g.fill(); }
+  g.fillStyle='#0a0c1f'; g.fillRect(0,H*.765,W,H*.01);
+}
+const preview = new Scene(640,360);
+let previewT0 = performance.now();
+function previewLoop(){
+  const c = $('pv'), g = c.getContext('2d');
+  preview.setSize(c.width, c.height);
+  preview.render(g, (performance.now()-previewT0)/1000, S.anim);
+  if (S.unit) drawWave();
+  if (S.playing && S.an){
+    const d = new Float32Array(S.an.fftSize); S.an.getFloatTimeDomainData(d); let m=0; for (const v of d) if (Math.abs(v)>m) m=Math.abs(v);
+    $('lvl').style.width = Math.min(100, m*140)+'%';
+  }
+  requestAnimationFrame(previewLoop);
+}
+
+/* =========================== UI wiring =========================== */
+function setClip(clip){
+  clip = trimSilenceEdges(clip);
+  const N = clip.ch[0].length, dur = N/SR;
+  S.clip = clip;
+  const maxX = Math.min(10, (Math.floor(N/2)-1)/SR);
+  $('xf').max = maxX.toFixed(1);
+  if (dur < 3){ S.xf = Math.min(S.xf, +(maxX*.6).toFixed(1)); }
+  else S.xf = Math.min(+(Math.min(4, dur*.25)).toFixed(1), maxX);
+  $('xf').value = S.xf;
+  let msg = `<b>${clip.name}</b> · ${fmtDur(dur)} · ${clip.ch[0] === clip.ch[1] ? 'mono' : 'stereo'}`;
+  if (dur < 6) msg += `<br><span style="color:var(--warn)">Very short clips can sound repetitive – 15–60 s of varied sound loops best.</span>`;
+  $('clipInfo').innerHTML = msg;
+  rebuild();
+}
+function rebuild(){
+  if (!S.clip) return;
+  S.xf = +$('xf').value; S.curve = $('curve').value;
+  $('xfLabel').textContent = S.xf.toFixed(1)+' s';
+  S.unit = buildUnit(S.clip, S.xf, S.curve);
+  $('loopInfo').innerHTML = `One loop = <b>${(S.unit.L/SR).toFixed(1)} s</b> (clip ${(S.clip.ch[0].length/SR).toFixed(1)} s − crossfade ${(S.unit.X/SR).toFixed(1)} s). Gold edges mark where it repeats.`;
+  restartIfPlaying(); drawWave(); updateEstimate();
+}
+async function loadDemo(kind){
+  stopPlay(); $('clipInfo').textContent = 'Generating demo sound…';
+  await sleep(20);
+  setClip(genDemo(kind));
+  document.querySelectorAll('#demos button').forEach(b => b.classList.toggle('on', b.dataset.demo===kind));
+}
+async function loadAudioFile(f){
+  if (!f) return;
+  stopPlay(); $('clipInfo').textContent = 'Decoding '+f.name+'…';
+  try { const clip = await decodeFile(f); if (clip.ch[0].length < SR) throw new Error('Clip is shorter than 1 second.');
+    document.querySelectorAll('#demos button').forEach(b => b.classList.remove('on')); setClip(clip); }
+  catch(e){ $('clipInfo').innerHTML = `<span style="color:var(--bad)">Couldn't read that file (${e.message||e}). Try MP3, WAV, M4A or OGG.</span>`; }
+}
+function loadImageFile(f){
+  if (!f) return;
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => { im.__id = f.name+f.size+f.lastModified; S.img = im; preview.cache = null; };
+  im.onerror = () => alert('Could not open that image.');
+  im.src = url;
+}
+document.querySelectorAll('#demos button').forEach(b => b.onclick = () => loadDemo(b.dataset.demo));
+$('audioFile').onchange = e => loadAudioFile(e.target.files[0]);
+$('imgFile').onchange = e => loadImageFile(e.target.files[0]);
+$('imgReset').onclick = () => { S.img = null; preview.cache = null; };
+const drop = $('drop');
+['dragover','dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => loadAudioFile(e.dataTransfer.files[0]));
+$('xf').oninput = rebuild; $('curve').onchange = rebuild;
+$('vol').oninput = () => { if (S.gain) S.gain.gain.value = +$('vol').value; };
+$('play').onclick = () => { if (S.playing) stopPlay(); else startPlay(0); };
+$('join').onclick = () => { if (!S.unit) return; startPlay(Math.max(0, S.unit.L/SR - 2.5)); };
+$('ab').onclick = () => { S.abNaive = !S.abNaive; $('ab').textContent = S.abNaive ? 'A/B: crossfade OFF (plain cut)' : 'A/B: crossfade ON'; $('ab').classList.toggle('on', S.abNaive);
+  if (S.playing && S.unit) startPlay(Math.max(0, (S.abNaive? S.clip.ch[0].length : S.unit.L)/SR - 2.5)); };
+$('anim').onchange = () => { S.anim = $('anim').value; updateEstimate(); };
+$('dim').oninput = () => { S.dim = +$('dim').value; $('dimLabel').textContent = S.dim+'%'; preview.cache = null; };
+
+/* ---- length selection ---- */
+function setLen(sec){ S.lenSec = sec; document.querySelectorAll('#lens .chip').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.min*60 - sec) < .01));
+  updateEstimate(); }
+document.querySelectorAll('#lens .chip').forEach(b => b.onclick = () => setLen(+b.dataset.min*60));
+$('customGo').onclick = () => { const v = parseFloat($('customVal').value)*parseFloat($('customUnit').value); if (v >= 1) setLen(Math.min(v, 12*3600)); };
+
+/* ---- capabilities ---- */
+const CAP = { webcodecs:false, opus:false, vp9:false, vp8:false, mediarecorder: typeof MediaRecorder!=='undefined' };
+async function detectCaps(){
+  try {
+    if (typeof AudioEncoder!=='undefined' && typeof VideoEncoder!=='undefined' && typeof AudioData!=='undefined' && typeof VideoFrame!=='undefined'){
+      CAP.opus = (await AudioEncoder.isConfigSupported({codec:'opus',sampleRate:SR,numberOfChannels:2,bitrate:96000})).supported;
+      CAP.vp9 = (await VideoEncoder.isConfigSupported({codec:'vp09.00.10.08',width:1280,height:720,bitrate:500000,framerate:1})).supported;
+      CAP.vp8 = (await VideoEncoder.isConfigSupported({codec:'vp8',width:1280,height:720,bitrate:500000,framerate:1})).supported;
+      CAP.webcodecs = CAP.opus && (CAP.vp9 || CAP.vp8);
+    }
+  } catch(e){ console.warn(e); }
+  const p = $('capPill');
+  p.textContent = CAP.webcodecs ? 'Fast export ready' : CAP.mediarecorder ? 'Real-time export only' : 'Export not supported';
+  p.style.borderColor = CAP.webcodecs ? 'var(--ok)' : 'var(--warn)';
+  updateEstimate();
+}
+
+/* ---- estimate ---- */
+function settings(){
+  const [w,h] = $('res').value.split('x').map(Number);
+  const fmt = $('fmt').value, anim = S.anim;
+  const fps = fmt==='video' ? (anim==='none' ? 1 : 10) : 0;
+  return { w, h, fmt, fps, anim, abr:+$('abr').value, fade:+$('fade').value, len:S.lenSec };
+}
+function estimate(){
+  const s = settings(), sec = s.len;
+  const k = s.w*s.h/(1280*720), vbr = s.fmt==='video' ? ({none:15000, zoom:80000, dust:190000, rain:420000}[s.anim]||0)*k : 0;   // rough bits/s measured at 720p
+  let size = s.fmt==='wav' ? sec*SR*4 : sec*(s.abr+vbr)/8;
+  const realtime = !CAP.webcodecs;
+  return { size, realtime };
+}
+function updateEstimate(){
+  const s = settings(), e = estimate(), n = $('estimate'); n.className = 'note';
+  let html = `<b>${fmtDur(s.len)}</b> · about <b>${fmtMB(e.size)}</b>`;
+  if (!CAP.webcodecs && CAP.mediarecorder && s.fmt !== 'wav'){
+    html += `<br>⚠ This browser can't do fast export, so it records in <b>real time</b> – a ${fmtDur(s.len)} file takes ${fmtDur(s.len)} to make.`;
+    if (s.len > 30*60){ n.className = 'note bad'; html += ` That's too long here – pick a shorter length or use Chrome on Android/desktop.`; }
+    else n.className = 'note warn';
+  } else if (s.fmt === 'wav'){
+    if (s.len > 30*60){ n.className = 'note bad'; html += `<br>WAV is limited to 30 minutes (big files). Use the Opus WebM for longer.`; }
+  } else if (s.fmt === 'video' && s.anim !== 'none' && s.len > 30*60){
+    n.className = 'note warn';
+    html += `<br>⚠ Animation makes the file bigger and slower to make (${Math.round(s.len*10).toLocaleString()} frames, roughly ${fmtTime(s.len*0.06*(s.w*s.h/(1280*720)))} on a fast PC, longer on a phone). For 1 h+ videos, <b>Off</b> is best – a still picture is what most ambience videos use.`;
+  } else if (s.len >= 3600){
+    n.className = 'note warn';
+    html += `<br>Fast export runs far faster than real time, but the whole file is built in memory – on a phone, 1 h is fine; 3 h may be heavy. Keep this tab open.`;
+  }
+  n.innerHTML = html;
+}
+['fmt','res','abr','fade'].forEach(id => $(id).onchange = updateEstimate);
+
+/* =========================== WAV writer =========================== */
+function wavBlob(chs, totalFrames, getBlock){   // getBlock(startFrame, nFrames) -> [L,R] Float32Arrays
+  const bytes = totalFrames*4, hdr = new DataView(new ArrayBuffer(44));
+  const ws = (o,s) => { for (let i=0;i<s.length;i++) hdr.setUint8(o+i, s.charCodeAt(i)); };
+  ws(0,'RIFF'); hdr.setUint32(4,36+bytes,true); ws(8,'WAVE'); ws(12,'fmt '); hdr.setUint32(16,16,true); hdr.setUint16(20,1,true); hdr.setUint16(22,2,true);
+  hdr.setUint32(24,SR,true); hdr.setUint32(28,SR*4,true); hdr.setUint16(32,4,true); hdr.setUint16(34,16,true); ws(36,'data'); hdr.setUint32(40,bytes,true);
+  const parts = [hdr.buffer], B = SR*5;
+  for (let p=0;p<totalFrames;p+=B){
+    const n = Math.min(B, totalFrames-p), [l,r] = getBlock(p,n), pcm = new Int16Array(n*2);
+    for (let i=0;i<n;i++){ pcm[2*i] = Math.max(-32768,Math.min(32767,Math.round(l[i]*32767))); pcm[2*i+1] = Math.max(-32768,Math.min(32767,Math.round(r[i]*32767))); }
+    parts.push(pcm.buffer);
+  }
+  return new Blob(parts, {type:'audio/wav'});
+}
+/* sample source: loops the unit forever, with optional fade-in/out at the ends */
+function makeLoopSource(unit, totalFrames, fadeSec){
+  const L = unit.L, fin = Math.round(fadeSec*SR), fout = fin;
+  return function(start, n){
+    const o = [new Float32Array(n), new Float32Array(n)];
+    for (let c=0;c<2;c++){
+      const src = unit.ch[c], dst = o[c]; let pos = start % L, k = 0;
+      while (k < n){ const take = Math.min(n-k, L-pos); dst.set(src.subarray(pos,pos+take), k); k += take; pos = 0; }
+    }
+    if (fin > 0){
+      if (start < fin || start+n > totalFrames-fout){
+        for (let i=0;i<n;i++){
+          const p = start+i; let g = 1;
+          if (p < fin) g = Math.sin(p/fin*Math.PI/2)**2;
+          const q = totalFrames-1-p; if (q < fout) g = Math.min(g, Math.sin(q/fout*Math.PI/2)**2);
+          o[0][i] *= g; o[1][i] *= g;
+        }
+      }
+    }
+    return o;
+  };
+}
+
+/* =========================== Minimal WebM (Matroska) muxer =========================== */
+const WebM = (() => {
+  const enc = new TextEncoder();
+  const idBytes = id => { const b=[]; while (id>0){ b.unshift(id & 255); id = Math.floor(id/256); } return Uint8Array.from(b); };
+  const sizeBytes = n => { let len = 1; while (n >= Math.pow(2, 7*len)-1 && len < 8) len++;
+    const b = new Uint8Array(len); let v = n; for (let i=len-1;i>=0;i--){ b[i] = v % 256; v = Math.floor(v/256); } b[0] |= 1 << (8-len); return b; };
+  const cat = arrs => { let t=0; for (const a of arrs) t+=a.length; const o = new Uint8Array(t); let p=0; for (const a of arrs){ o.set(a,p); p+=a.length; } return o; };
+  const el = (id, data) => cat([idBytes(id), sizeBytes(data.length), data]);
+  const uintBytes = (v, w) => { const n = w || Math.max(1, Math.ceil(Math.log2(v+1)/8)); const b = new Uint8Array(n); for (let i=n-1;i>=0;i--){ b[i]=v%256; v=Math.floor(v/256);} return b; };
+  const uint = (id, v, w) => el(id, uintBytes(v, w));
+  const flt = (id, v) => { const d = new DataView(new ArrayBuffer(8)); d.setFloat64(0, v); return el(id, new Uint8Array(d.buffer)); };
+  const str = (id, s) => el(id, enc.encode(s));
+  const C = { EBML:0x1A45DFA3, Segment:0x18538067, Info:0x1549A966, Tracks:0x1654AE6B, Cluster:0x1F43B675, Cues:0x1C53BB6B };
+
+  // chunks: {kind:'v'|'a', t:ms, key:bool, data:Uint8Array}
+  function build({ video, audio, durationMs, codecPrivate }){
+    const header = el(C.EBML, cat([uint(0x4286,1), uint(0x42F7,1), uint(0x42F2,4), uint(0x42F3,8), str(0x4282,'webm'), uint(0x4287,4), uint(0x4285,2)]));
+    const info = el(C.Info, cat([uint(0x2AD7B1,1000000), flt(0x4489, durationMs), str(0x4D80,'AmbiLoop'), str(0x5741,'AmbiLoop')]));
+    const tracks = [];
+    if (video) tracks.push(el(0xAE, cat([uint(0xD7,1), uint(0x73C5,1), uint(0x83,1), uint(0x9C,0), str(0x86, video.codec==='vp8'?'V_VP8':'V_VP9'),
+      el(0xE0, cat([uint(0xB0, video.w), uint(0xBA, video.h)]))])));
+    tracks.push(el(0xAE, cat([uint(0xD7,2), uint(0x73C5,2), uint(0x83,2), uint(0x9C,0), str(0x86,'A_OPUS'), el(0x63A2, codecPrivate),
+      uint(0x56AA, 6500000), uint(0x56BB, 80000000), el(0xE1, cat([flt(0xB5, SR), uint(0x9F, 2)]))])));
+    const tracksEl = el(C.Tracks, cat(tracks));
+
+    // merge by time (video first on ties), split into clusters
+    const all = [];
+    let vi=0, ai=0; const V = video ? video.chunks : [], A = audio;
+    while (vi < V.length || ai < A.length){
+      if (ai >= A.length || (vi < V.length && V[vi].t <= A[ai].t)) all.push(V[vi++]); else all.push(A[ai++]);
+    }
+    const clusters = []; let cur = null;
+    for (const c of all){
+      const startNew = !cur || (c.t - cur.t0 >= 30000) || (c.t - cur.t0 >= 10000 && c.kind==='v' && c.key) || (!video && c.t - cur.t0 >= 10000);
+      if (startNew){ cur = { t0: c.t, blocks: [], size: 0, keyTimes: [] }; clusters.push(cur); }
+      const hd = new Uint8Array(4); hd[0] = 0x80 | (c.kind==='v'?1:2); const rel = c.t - cur.t0; hd[1] = (rel>>8)&255; hd[2] = rel&255; hd[3] = c.key ? 0x80 : 0;
+      const sbSize = sizeBytes(hd.length + c.data.length);
+      cur.blocks.push(idBytes(0xA3), sbSize, hd, c.data); cur.size += 1 + sbSize.length + hd.length + c.data.length;
+      if (c.kind==='v' && c.key) cur.keyTimes.push(c.t);
+    }
+    if (clusters.length === 0) throw new Error('nothing to mux');
+    // cues: fixed-width fields so its size is known before offsets are
+    const cueEntries = [];
+    for (let i=0;i<clusters.length;i++) for (const kt of clusters[i].keyTimes) cueEntries.push([kt, i]);
+    if (!video) for (let i=0;i<clusters.length;i++) cueEntries.push([clusters[i].t0, i]);
+    const mkCue = (t, trk, pos) => el(0xBB, cat([uint(0xB3, t, 4), el(0xB7, cat([uint(0xF7, trk), uint(0xF1, pos, 8)]))]));
+    const cueLen = cueEntries.length ? mkCue(0,video?1:2,0).length : 0;
+    const cuesHeaderLen = cueEntries.length ? idBytes(C.Cues).length + sizeBytes(cueLen*cueEntries.length).length : 0;
+    const cuesTotal = cueEntries.length ? cuesHeaderLen + cueLen*cueEntries.length : 0;
+    // cluster offsets relative to segment data start
+    let off = info.length + tracksEl.length + cuesTotal;
+    const clusterEls = [];
+    for (const cl of clusters){
+      const tc = uint(0xE7, cl.t0), body = tc.length + cl.size;
+      const head = cat([idBytes(C.Cluster), sizeBytes(body), tc]);
+      cl.pos = off; off += head.length + cl.size; clusterEls.push(head, ...cl.blocks);
+    }
+    const segBody = off;
+    const cuesEl = cueEntries.length ? cat([idBytes(C.Cues), sizeBytes(cueLen*cueEntries.length), ...cueEntries.map(([t,i]) => mkCue(t, video?1:2, clusters[i].pos))]) : new Uint8Array(0);
+    // 8-byte segment size
+    const sh = new Uint8Array(8); let v = segBody; for (let i=7;i>=1;i--){ sh[i]=v%256; v=Math.floor(v/256); } sh[0]=0x01;
+    const segHead = cat([idBytes(C.Segment), sh]);
+    return new Blob([header, segHead, info, tracksEl, cuesEl, ...clusterEls], { type: video ? 'video/webm' : 'audio/webm' });
+  }
+  return { build };
+})();
+
+/* =========================== Export =========================== */
+function setProgress(frac, text){ $('barWrap').classList.remove('hidden'); $('bar').style.width = (Math.max(0,Math.min(1,frac))*100).toFixed(1)+'%'; $('progress').innerHTML = text||''; }
+function opusHead(desc){
+  if (desc && desc.byteLength >= 19) return new Uint8Array(desc instanceof ArrayBuffer ? desc : desc.buffer.slice(desc.byteOffset, desc.byteOffset+desc.byteLength));
+  const d = new DataView(new ArrayBuffer(19)); 'OpusHead'.split('').forEach((ch,i)=>d.setUint8(i,ch.charCodeAt(0))); d.setUint8(8,1); d.setUint8(9,2); d.setUint16(10,312,true); d.setUint32(12,SR,true); d.setUint16(16,0,true); d.setUint8(18,0);
+  return new Uint8Array(d.buffer);
+}
+async function exportFast(s, tick){
+  const total = Math.round(s.len*SR), loopSrc = makeLoopSource(S.unit, total, Math.min(s.fade, s.len/4));
+  const doVideo = s.fmt === 'video';
+  const t00 = performance.now();
+  let vChunks = [], vCodec = null, aChunks = [], aDesc = null;
+  let weightV = doVideo ? (s.anim==='none' ? .25 : .75) : 0, doneV = 0, doneA = 0;
+  const report = () => { const f = weightV*doneV + (1-weightV)*doneA, el = (performance.now()-t00)/1000;
+    tick(f, el, doneV, doneA); };
+
+  /* ---- video ---- */
+  if (doVideo){
+    const scene = new Scene(s.w, s.h), cv = document.createElement('canvas'); cv.width=s.w; cv.height=s.h; const g = cv.getContext('2d');
+    const codecs = [CAP.vp9 ? 'vp09.00.10.08' : null, CAP.vp8 ? 'vp8' : null].filter(Boolean);
+    const frames = Math.max(1, Math.ceil(s.len*s.fps)), keyEvery = Math.round(s.fps*(s.anim==='none' ? (s.len>=1200 ? 30 : 10) : 10));
+    const Q = s.anim==='none' ? (window.__vq||24) : (window.__vqa||46), qopt = { vp9:{quantizer:Q}, vp8:{quantizer:Q} };
+    let err = null;
+    const venc = new VideoEncoder({ output: (chunk) => { const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d);
+        vChunks.push({kind:'v', t: Math.round(chunk.timestamp/1000), key: chunk.type==='key', data:d}); }, error: e => err = e });
+    const cfg = { codec: codecs[0], width: s.w, height: s.h, framerate: s.fps, bitrate: s.anim==='none' ? 400000 : Math.round(s.w*s.h*.9), latencyMode:'quality', bitrateMode:'quantizer' };
+    venc.configure(cfg); vCodec = codecs[0] === 'vp8' ? 'vp8' : 'vp9';
+    const staticFrame = s.anim === 'none';
+    if (staticFrame) scene.render(g, 0, 'none');
+    for (let f=0; f<frames; f++){
+      if (S.cancel) throw new Error('cancelled'); if (err) throw err;
+      if (!staticFrame) scene.render(g, f/s.fps, s.anim);
+      const vf = new VideoFrame(cv, { timestamp: Math.round(f*1e6/s.fps), duration: Math.round(1e6/s.fps) });
+      venc.encode(vf, Object.assign({ keyFrame: f % keyEvery === 0 }, qopt)); vf.close();
+      while (venc.encodeQueueSize > 6){ await sleep(2); if (S.cancel) throw new Error('cancelled'); }
+      if (f % 20 === 0){ doneV = f/frames; report(); if (f % 200 === 0) await sleep(0); }
+    }
+    await venc.flush(); venc.close(); if (err) throw err; doneV = 1; report();
+  }
+
+  /* ---- audio ---- */
+  let err2 = null;
+  const aenc = new AudioEncoder({ output: (chunk, meta) => { if (meta && meta.decoderConfig && meta.decoderConfig.description && !aDesc) aDesc = meta.decoderConfig.description;
+      const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d); aChunks.push({kind:'a', t: Math.round(chunk.timestamp/1000), key:true, data:d}); }, error: e => err2 = e });
+  aenc.configure({ codec:'opus', sampleRate:SR, numberOfChannels:2, bitrate:s.abr });
+  const BLK = SR/2; let lastYield = performance.now();
+  for (let p=0; p<total; p+=BLK){
+    if (S.cancel) throw new Error('cancelled'); if (err2) throw err2;
+    const n = Math.min(BLK, total-p), [l,r] = loopSrc(p,n), data = new Float32Array(n*2); data.set(l,0); data.set(r,n);
+    const ad = new AudioData({ format:'f32-planar', sampleRate:SR, numberOfFrames:n, numberOfChannels:2, timestamp: Math.round(p*1e6/SR), data });
+    aenc.encode(ad); ad.close();
+    while (aenc.encodeQueueSize > 24){ await sleep(1); if (S.cancel) throw new Error('cancelled'); }
+    if (performance.now()-lastYield > 150){ doneA = p/total; report(); await sleep(0); lastYield = performance.now(); }
+  }
+  await aenc.flush(); aenc.close(); if (err2) throw err2; doneA = 1; report();
+  aChunks.sort((a,b)=>a.t-b.t);
+  tick(.98, (performance.now()-t00)/1000, 1, 1, 'Packaging…'); await sleep(10);
+  const blob = WebM.build({ video: doVideo ? { codec:vCodec, w:s.w, h:s.h, chunks:vChunks } : null, audio:aChunks, durationMs: s.len*1000, codecPrivate: opusHead(aDesc) });
+  return { blob, mime: doVideo ? 'video/webm' : 'audio/webm', ext:'webm', secs: (performance.now()-t00)/1000, method:'WebCodecs',
+           stats:{ vFrames:vChunks.length, aPackets:aChunks.length, vCodec } };
+}
+
+/* Real-time fallback (browsers without WebCodecs): MediaRecorder + canvas.captureStream */
+async function exportRealtime(s, tick){
+  if (s.len > 30*60) throw new Error('Real-time recording is limited to 30 minutes in this browser.');
+  const ctx = ensureCtx(); stopPlay();
+  const b = new Float32Array(0); const total = Math.round(s.len*SR);
+  const buf = previewBufferForExport();
+  const dest = ctx.createMediaStreamDestination(), gn = ctx.createGain(); gn.gain.value = 1;
+  const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(gn); gn.connect(dest);
+  const tracks = [...dest.stream.getAudioTracks()];
+  let cv=null, g=null, scene=null, stopAnim=false;
+  if (s.fmt === 'video'){
+    cv = document.createElement('canvas'); cv.width = s.w; cv.height = s.h; g = cv.getContext('2d'); scene = new Scene(s.w, s.h);
+    const vs = cv.captureStream(Math.max(1, s.fps)); tracks.push(...vs.getVideoTracks());
+  }
+  const stream = new MediaStream(tracks);
+  const mimes = s.fmt==='video' ? ['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'] : ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];
+  const mime = mimes.find(m => MediaRecorder.isTypeSupported(m));
+  if (!mime) throw new Error('This browser cannot record that format.');
+  const rec = new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: s.abr, videoBitsPerSecond: 1500000 });
+  const parts = []; rec.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+  const done = new Promise(r => rec.onstop = r);
+  const t0 = performance.now(); rec.start(1000); src.start();
+  const fpsDraw = Math.max(1, s.fps);
+  if (scene) (function draw(){ if (stopAnim) return; scene.render(g, (performance.now()-t0)/1000, s.anim); setTimeout(draw, 1000/fpsDraw); })();
+  while ((performance.now()-t0)/1000 < s.len){
+    if (S.cancel){ stopAnim = true; src.stop(); rec.stop(); await done; throw new Error('cancelled'); }
+    tick(((performance.now()-t0)/1000)/s.len, (performance.now()-t0)/1000, 0, 0); await sleep(250);
+  }
+  stopAnim = true; src.stop(); rec.stop(); await done;
+  const blob = new Blob(parts, {type:mime.split(';')[0]});
+  return { blob, mime: mime.split(';')[0], ext: mime.includes('mp4')?(s.fmt==='video'?'mp4':'m4a'):mime.includes('ogg')?'ogg':'webm', secs:(performance.now()-t0)/1000, method:'MediaRecorder (real time)', stats:{} };
+}
+function previewBufferForExport(){
+  const ctx = ensureCtx(), u = S.unit, bf = ctx.createBuffer(2, u.L, SR); bf.copyToChannel(u.ch[0],0); bf.copyToChannel(u.ch[1],1); return bf;
+}
+
+async function doExport(){
+  if (S.exporting || !S.unit) return;
+  const s = settings();
+  if (s.fmt === 'wav' && s.len > 30*60){ alert('WAV is limited to 30 minutes. Choose the Opus WebM for longer files.'); return; }
+  S.exporting = true; S.cancel = false;
+  $('export').disabled = true; $('cancel').classList.remove('hidden'); $('result').innerHTML = '';
+  if (S.exportUrl){ URL.revokeObjectURL(S.exportUrl); S.exportUrl = null; }
+  stopPlay(); setProgress(0, 'Starting…');
+  const tick = (f, el, dv, da, label) => {
+    const eta = f > .02 ? el/f*(1-f) : null;
+    setProgress(f, `${label || 'Rendering'} · <b>${Math.round(f*100)}%</b> · ${fmtTime(el)} elapsed${eta!==null ? ' · about '+fmtTime(eta)+' left' : ''}`);
+  };
+  try {
+    let res;
+    if (s.fmt === 'wav'){
+      const total = Math.round(s.len*SR), src = makeLoopSource(S.unit, total, Math.min(s.fade, s.len/4)); const t0 = performance.now(); await sleep(10);
+      res = { blob: wavBlob(null, total, src), mime:'audio/wav', ext:'wav', secs:(performance.now()-t0)/1000, method:'WAV writer', stats:{} };
+    } else if (CAP.webcodecs) res = await exportFast(s, tick);
+    else res = await exportRealtime(s, tick);
+    S.exportUrl = URL.createObjectURL(res.blob);
+    const name = `ambiloop-${(S.clip.name||'loop').replace(/\.[^.]+$/,'').replace(/[^\w-]+/g,'-').toLowerCase()}-${fmtDur(s.len).replace(/\s+/g,'')}.${res.ext}`;
+    setProgress(1, `Done in <b>${fmtTime(res.secs)}</b> (${(s.len/Math.max(.01,res.secs)).toFixed(0)}× faster than real time) via ${res.method}.`);
+    const isVid = res.mime.startsWith('video');
+    $('result').innerHTML = `<div class="note ok"><b>${name}</b><br>${fmtMB(res.blob.size)} · ${fmtDur(s.len)} · ${res.mime}<br>
+      <a class="btn primary dl" id="dlLink" href="${S.exportUrl}" download="${name}" style="margin-top:8px">⬇ Download ${fmtMB(res.blob.size)}</a></div>
+      <${isVid?'video':'audio'} id="resMedia" src="${S.exportUrl}" controls playsinline preload="metadata"></${isVid?'video':'audio'}>`;
+    window.__lastExport = { name, size: res.blob.size, mime: res.mime, secs: res.secs, stats: res.stats, len: s.len };
+  } catch(e){
+    if (String(e.message||e) === 'cancelled') setProgress(0, 'Cancelled.');
+    else { setProgress(0, ''); $('result').innerHTML = `<div class="note bad">Export failed: ${e.message||e}<br>Try a shorter length, a lower video size, or animation off.</div>`; console.error(e); window.__exportError = String(e.message||e); }
+  } finally { S.exporting = false; $('export').disabled = false; $('cancel').classList.add('hidden'); }
+}
+$('export').onclick = doExport;
+$('cancel').onclick = () => { S.cancel = true; };
+$('loopWav').onclick = () => {
+  if (!S.unit) return;
+  const blob = wavBlob(null, S.unit.L, (p,n) => [S.unit.ch[0].subarray(p,p+n), S.unit.ch[1].subarray(p,p+n)]);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'ambiloop-seamless-loop.wav'; document.body.appendChild(a); a.click(); a.remove();
+};
+
+/* test hooks */
+window.AmbiLoop = { S, buildUnit, genDemo, CAP, settings, doExport, setLen };
+
+/* init */
+(async function init(){
+  setLen(600);
+  await detectCaps();
+  await loadDemo('rain');
+  requestAnimationFrame(previewLoop);
+  window.__ready = true;
+})();
+</script>
+</body>
+</html>
